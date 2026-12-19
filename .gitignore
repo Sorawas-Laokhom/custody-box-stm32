@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# STM32CubeIDE build output and local state
+Debug/
+Release/
+.metadata/
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.map
+*.list
+*.bin
+*.hex

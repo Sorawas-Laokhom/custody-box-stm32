@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CustodyBox Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D0E10; --card:#15171B; --card2:#1B1E23; --line:#262A31; --line2:#1F2227;
+  --text:#ECE8E1; --muted:#9096A0; --dim:#6E747E;
+  --amber:#F5A524; --red:#FF5D52; --mint:#5CD6A0; --yellow:#F5D24A;
+  --accent:#F5A524;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:'Chakra Petch',system-ui,sans-serif;min-height:100vh}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 16px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.14em}
+.brand p{margin:2px 0 0;font-size:13px;color:var(--muted);letter-spacing:.06em}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.chip{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:#C9CDD3}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim);display:inline-block}
+.dot.live{background:var(--mint);animation:livepulse 1.6s ease-in-out infinite}
+.dot.demo{background:var(--amber);animation:livepulse 1.6s ease-in-out infinite}
+@keyframes livepulse{0%,100%{opacity:1}50%{opacity:.25}}
+button{font:600 13px 'Chakra Petch',sans-serif;letter-spacing:.08em;cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3A3F48;background:var(--card);color:var(--text)}
+button.primary{background:var(--amber);border-color:var(--amber);color:#141414}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.seg-toggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg-toggle button{border:0;border-radius:0;background:transparent;color:#C9CDD3}
+.seg-toggle button[aria-pressed="true"]{background:var(--text);color:#141414}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.label{font-size:12px;letter-spacing:.14em;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.banner{display:none;padding:12px 16px;border:1px dashed #3A3F48;border-radius:10px;color:var(--muted);font-size:14px}
+.banner.show{display:block}
+
+/* enclosure */
+#encl{display:flex;justify-content:center}
+#encl svg{width:100%;max-width:380px;height:auto}
+.boxg{transform-box:view-box;transform-origin:180px 220px}
+.lid{transform-box:view-box;transform-origin:64px 124px;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.bolt{transition:transform .6s ease}
+.rays{opacity:0;transition:opacity .6s}
+.led{transition:fill .4s}
+.rip{transform-box:fill-box;transform-origin:center;animation:ripple 1.4s cubic-bezier(.1,.6,.3,1) forwards}
+@keyframes ripple{0%{transform:scale(.4);opacity:.9}100%{transform:scale(3.6);opacity:0}}
+.thud .boxg{animation:thud .35s ease}
+@keyframes thud{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(3px)}}
+.lidup .lid{transform:rotate(-32deg)}
+.s-open .bolt{transform:translateX(-16px)}
+.lidup .rays{opacity:1}
+.s-alarm .led{animation:ledpulse .4s ease-in-out infinite}
+.s-alarm .rays{opacity:.35}
+.s-breach .lid{animation:pry .45s ease-in-out infinite}
+.s-breach .rays{opacity:.8}
+.s-breach .boxg{animation:shake .16s linear infinite}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(1.5px,-1px)}75%{transform:translate(-1.5px,1px)}}
+@keyframes pry{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(-10deg)}}
+.s-enroll .led{animation:ledpulse 1s ease-in-out infinite}
+@keyframes ledpulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* state */
+#title{font-size:52px;line-height:1;font-weight:700;letter-spacing:.04em;color:var(--accent);transition:color .4s}
+#fsm{font-size:13px;color:var(--muted)}
+#sub{font-size:16px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--card2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.stat span:first-child{font-size:11px;letter-spacing:.12em;color:var(--muted)}
+.stat span:last-child{font-size:20px;font-weight:600;white-space:nowrap}
+#thr{font-size:17px!important}
+#segs{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px}
+#segs div{height:18px;border-radius:2px;background:#23262C;transition:background-color .35s}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+
+/* log */
+#log{display:flex;flex-direction:column;gap:2px;height:330px;overflow:auto}
+.lr{display:grid;grid-template-columns:64px 80px minmax(0,1fr);gap:8px;padding:7px 4px;border-bottom:1px solid var(--line2);font-size:12px;animation:slidein .4s ease both}
+.lr .t{color:var(--dim)} .lr .g{font-weight:600} .lr .m{color:#D3D0CA;overflow-wrap:anywhere}
+.raw{font-size:11.5px;color:#C9CDD3;white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 4px;border-bottom:1px solid #18191d}
+@keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* scope */
+.scopebox{position:relative;background:#0F1013;border:1px solid #22252B;border-radius:10px;overflow:hidden}
+#scope{width:100%;height:170px;display:block}
+#rhythm{display:flex;gap:4px;height:30px}
+#rhythm div{border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;min-width:28px;transition:flex .4s}
+#rhythm .empty{flex:1;border:1px dashed #2E3238;color:var(--dim);font-weight:400}
+
+/* sensors */
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:6px}
+.big{font-size:26px;font-weight:600}
+.bar{position:relative;height:6px;background:#23262C;border-radius:3px}
+.bar .fill{height:6px;border-radius:3px;background:var(--accent);transition:width .5s}
+.bar .mark{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--text);transition:left .5s}
+.bar .band{position:absolute;height:6px;background:#2E4A3E;border-radius:3px}
+.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.counts b{display:block;font-size:20px}
+.counts span{font-size:11px;letter-spacing:.1em;color:var(--muted)}
+footer{font-size:12px;color:var(--dim);text-align:center}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:560px){#title{font-size:40px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="12" width="30" height="22" rx="3" fill="none" stroke="#F5A524" stroke-width="2.5"/><rect x="3" y="7" width="34" height="7" rx="2" fill="#F5A524"/><circle cx="20" cy="23" r="3" fill="#F5A524"/></svg>
+    <div><h1>CUSTODYBOX</h1><p>Secure custody console · STM32F411RE</p></div>
+  </div>
+  <div class="controls">
+    <div class="chip mono"><span id="ldot" class="dot"></span><span id="link">OFFLINE</span></div>
+    <div class="seg-toggle" role="group" aria-label="Log view">
+      <button id="vEvents" type="button" aria-pressed="true">EVENTS</button>
+      <button id="vRaw" type="button" aria-pressed="false">RAW</button>
+    </div>
+    <button id="beep" type="button" disabled>BEEP</button>
+    <button id="demo" type="button">DEMO</button>
+    <button id="connect" type="button" class="primary">CONNECT</button>
+  </div>
+</header>
+
+<div id="banner" class="banner show">Plug in the Nucleo and press <b>CONNECT</b> (Chrome or Edge), or press <b>DEMO</b> to watch a recorded run without the board.</div>
+
+<div class="row">
+  <section class="card" style="flex:1 1 360px">
+    <div class="label"><span>ENCLOSURE</span><span id="latch" class="mono" style="color:var(--accent)">—</span></div>
+    <div id="encl" class="s-locked">
+      <svg viewBox="0 0 360 250" role="img" aria-label="Animated box">
+        <ellipse cx="180" cy="228" rx="132" ry="9" fill="#000" opacity="0.55"/>
+        <g id="ripples" fill="none" stroke-width="2"></g>
+        <g class="boxg">
+          <g class="rays">
+            <polygon points="80,118 280,118 330,20 30,20" class="accfill" fill="#F5A524" opacity="0.10"/>
+            <line x1="120" y1="116" x2="96" y2="40" class="accstroke" stroke="#F5A524" stroke-width="2" opacity="0.5"/>
+            <line x1="180" y1="116" x2="180" y2="30" class="accstroke" stroke="#F5A524" stroke-width="2" opacity="0.5"/>
+            <line x1="240" y1="116" x2="264" y2="40" class="accstroke" stroke="#F5A524" stroke-width="2" opacity="0.5"/>
+          </g>
+          <rect x="70" y="120" width="220" height="100" rx="8" fill="#1C1F25" stroke="#3A3F48" stroke-width="2"/>
+          <rect x="72" y="122" width="216" height="8" fill="#23262D"/>
+          <rect x="88" y="140" width="184" height="64" rx="5" fill="none" stroke="#2C3038" stroke-width="2"/>
+          <circle id="ledRing" cx="180" cy="172" r="16" fill="none" stroke="#F5A524" stroke-width="2" opacity="0.35"/>
+          <circle id="led" class="led" cx="180" cy="172" r="8" fill="#F5A524"/>
+          <text x="98" y="196" font-family="JetBrains Mono, monospace" font-size="10" fill="#5D636D">CBX-01</text>
+          <rect class="bolt" x="282" y="160" width="20" height="12" rx="2" fill="#8A9099"/>
+          <g class="lid">
+            <rect x="64" y="96" width="232" height="28" rx="8" fill="#262A31" stroke="#454B55" stroke-width="2"/>
+            <line x1="80" y1="105" x2="280" y2="105" stroke="#3A3F48" stroke-width="2"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="label" style="letter-spacing:.04em;font-size:13px"><span>Piezo PC0 · LDR PA1 · NTC PA0</span><span>Servo PB7</span></div>
+  </section>
+
+  <section class="card" style="flex:1 1 360px;gap:14px">
+    <div class="label"><span>ACCESS STATE</span><span id="keyinfo" class="mono">key —</span></div>
+    <div>
+      <div id="title" aria-live="polite">—</div>
+      <div id="fsm" class="mono">waiting for data</div>
+      <div id="sub">Not connected.</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>STRIKES</span><span id="strikes" class="mono">—</span></div>
+      <div class="stat"><span>THR · POT</span><span id="thr" class="mono">—</span></div>
+      <div class="stat"><span id="timerLabel">TIMER</span><span id="timer" class="mono">—</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="label"><span>THREAT · SENSOR FUSION</span><span class="mono" style="letter-spacing:0;font-size:14px;color:var(--text)"><b id="tlvl">—</b> · <span id="tscore">0</span></span></div>
+      <div id="segs"></div>
+      <div class="scale mono"><span>CALM</span><span>SUSP 20</span><span>ALERT 50</span><span>BREACH 80</span></div>
+    </div>
+  </section>
+
+  <section class="card" style="flex:1 1 320px">
+    <div class="label"><span id="logTitle">AUDIT LOG</span><span>newest first</span></div>
+    <div id="log" class="mono"></div>
+  </section>
+</div>
+
+<div class="row">
+  <section class="card" style="flex:2 1 620px;gap:12px">
+    <div class="label"><span>KNOCK SIGNAL · PIEZO ADC1_IN10 · PEAK PER 8 ms</span><span id="thrLabel" class="mono">thr —</span></div>
+    <div class="scopebox"><canvas id="scope" aria-label="Live piezo signal"></canvas></div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="label"><span id="rhythmLabel">RHYTHM · SHARE OF TOTAL TIME</span><span>tempo-free · ±20 %</span></div>
+      <div id="rhythm"><div class="empty">knock to see the rhythm</div></div>
+    </div>
+  </section>
+
+  <section style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px">
+    <div class="tile">
+      <div class="label"><span>LIGHT · LDR PA1</span><span id="ldrBase" class="mono">base —</span></div>
+      <div id="ldr" class="big mono">—</div>
+      <div class="bar"><div id="ldrFill" class="fill" style="width:0%"></div><div id="ldrMark" class="mark" style="left:0%;display:none"></div></div>
+    </div>
+    <div class="tile">
+      <div class="label"><span>TEMP · NTC PA0</span><span id="tempSafe" class="mono">safe 15–32 °C</span></div>
+      <div id="temp" class="big mono">—</div>
+      <div class="bar"><div id="tempBand" class="band" style="left:16.7%;width:56.6%"></div><div id="tempMark" class="mark" style="left:50%;display:none"></div></div>
+    </div>
+    <div class="tile" style="flex-direction:row;justify-content:space-between;align-items:center;gap:12px">
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="label" style="white-space:nowrap;justify-content:flex-start;gap:6px">VERDICT · <span id="profName" style="color:var(--text)">—</span></span><span id="custNote" class="mono" style="font-size:13px;color:var(--muted)">—</span></div>
+      <span id="verdict" style="font-size:24px;font-weight:700;letter-spacing:.08em">—</span>
+    </div>
+    <div class="tile">
+      <div class="label"><span>THIS SESSION</span><span id="seal" class="mono">seal —</span></div>
+      <div class="counts mono">
+        <div><b id="cK">0</b><span>KNOCKS</span></div>
+        <div><b id="cG">0</b><span>OPENED</span></div>
+        <div><b id="cD">0</b><span>DENIED</span></div>
+        <div><b id="cB">0</b><span>BREACH</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer class="mono">USART2 · 115200 8N1 · the console sends “v” on connect (and after every board reset) to switch the board to its debug view</footer>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const C = { amber:'#F5A524', red:'#FF5D52', mint:'#5CD6A0', yellow:'#F5D24A', text:'#ECE8E1', muted:'#9096A0', dim:'#6E747E' };
+const LEVELS = ['CALM', 'SUSPICIOUS', 'ALERT', 'BREACH'];
+
+/* ------------------------------------------------------------------ model */
+const M = {};
+function blankModel() {
+  Object.assign(M, {
+    st:null, lvl:'CALM', sc:0, ldr:null, base:null, arm:null, ver:null, tam:0, t:null,
+    fl:0, lim:3, rem:0, key:null, thr:null, sens:null, lockoutTamper:false, seq:[],
+    lid:null, hold:0, lks:0, lkt:0, alm:'OFF', prof:null, cand:null, shk:0, lexp:0, why:'',
+    counts:{ k:0, g:0, d:0, b:0 }
+  });
+}
+blankModel();
+
+/* --------------------------------------------------------------- threat */
+const segEls = [];
+for (let i = 0; i < 20; i++) { const d = document.createElement('div'); $('segs').appendChild(d); segEls.push(d); }
+const LVL_COLOR = { CALM:C.mint, SUSPICIOUS:C.yellow, ALERT:C.amber, BREACH:C.red };
+
+function ownerPresent() { return M.st === 'UNLOCKED' || M.st === 'PROFILE_SELECT' || (M.st || '').startsWith('ENROLL'); }
+
+/* Item profiles, mirrored from app_profile.c (temperature band in °C, null = not watched). */
+const PROFILES = {
+  GENERAL:   { n:1, band:[15, 32], rules:'Temp 15–32 °C · 3 tries · siren' },
+  MEDICINE:  { n:2, band:[2, 30],  rules:'Temp ≤ 30 °C strict · light max 30 s' },
+  FRAGILE:   { n:3, band:null,     rules:'Temp not watched · 3 shocks = WARN' },
+  VALUABLES: { n:4, band:null,     rules:'Light = BREACH · 2 tries · lockout' }
+};
+function profInfo(name) { return PROFILES[name] || PROFILES.GENERAL; }
+
+function renderThreat() {
+  const lit = Math.min(20, Math.round(Math.min(M.sc, 100) / 5));
+  segEls.forEach((el, k) => {
+    const zone = k < 4 ? C.mint : (k < 10 ? C.yellow : (k < 16 ? C.amber : C.red));
+    el.style.backgroundColor = k < lit ? zone : '#23262C';
+  });
+  $('tlvl').textContent = ownerPresent() ? 'OWNER PRESENT' : M.lvl;
+  $('tlvl').style.color = ownerPresent() ? C.mint : (LVL_COLOR[M.lvl] || C.text);
+  $('tscore').textContent = M.sc;
+}
+
+/* ---------------------------------------------------------------- state */
+const TITLE = { IDLE_LOCKED:'LOCKED', LISTENING:'LISTENING', UNLOCKED:'OPEN', LOCKOUT:'LOCKOUT', ENROLL_FIRST:'ENROLL', ENROLL_CONFIRM:'ENROLL', PROFILE_SELECT:'ITEM TYPE' };
+
+function alarmOn() { return M.alm === 'SIREN' || M.alm === 'MEMORY'; }
+function lidOpen() { return M.lid == null ? M.st === 'UNLOCKED' : M.lid === 0; }
+
+function accentFor() {
+  if (M.st === 'UNLOCKED' || M.st === 'PROFILE_SELECT') return C.mint;
+  if (M.st === 'LOCKOUT' || alarmOn() || M.lvl === 'BREACH' || M.lvl === 'ALERT') return C.red;
+  return C.amber;
+}
+
+function renderState() {
+  const st = M.st, acc = accentFor();
+  document.documentElement.style.setProperty('--accent', acc);
+  document.querySelectorAll('.accfill').forEach(e => e.setAttribute('fill', acc));
+  document.querySelectorAll('.accstroke').forEach(e => e.setAttribute('stroke', acc));
+  $('led').setAttribute('fill', acc); $('ledRing').setAttribute('stroke', acc);
+
+  let cls = 's-locked';
+  if (st === 'UNLOCKED' || st === 'PROFILE_SELECT') cls = 's-open';
+  else if (M.alm === 'SIREN' || (st === 'LOCKOUT' && M.lockoutTamper)) cls = 's-breach';
+  else if (M.alm === 'MEMORY') cls = 's-alarm';
+  else if (st && st.startsWith('ENROLL')) cls = 's-enroll';
+  const encl = $('encl');
+  encl.classList.remove('s-locked', 's-open', 's-breach', 's-enroll', 's-alarm', 'lidup');
+  encl.classList.add(cls);
+  if (lidOpen() && cls !== 's-breach') encl.classList.add('lidup');
+
+  const alarmTitle = (st === 'IDLE_LOCKED' || st === 'LISTENING') && alarmOn();
+  $('title').textContent = alarmTitle ? 'ALARM' : (st ? (TITLE[st] || st) : '—');
+  $('fsm').textContent = st ? `${st} · seal ${M.arm || '—'} · lid ${M.lid == null ? '—' : (M.lid ? 'closed' : 'OPEN')}` : 'waiting for data';
+
+  let sub = '', tl = 'TIMER', tv = '—';
+  switch (st) {
+    case 'IDLE_LOCKED':
+      if (M.alm === 'SIREN') sub = 'BREAK-IN! Siren on. Knocks are ignored while it sounds.';
+      else if (M.alm === 'MEMORY') sub = 'Break-in on record. Owner: knock the key to disarm (one wrong rhythm = lockout).';
+      else sub = M.key === 0 ? 'No key yet. Hold ENROLL 3 s to set one.'
+          : (M.arm === 'ARMING' ? 'Locked. The seal arms once the lid reads dark for 3 s.' : 'Sealed. Listening for a rhythm.');
+      if (alarmOn()) { tl = 'BREAK-INS'; tv = String(M.tam); }
+      break;
+    case 'LISTENING':
+      sub = `Knock ${M.seq.length}. Waiting for silence…`; tl = 'KNOCKS'; tv = String(M.seq.length); break;
+    case 'UNLOCKED':
+      sub = M.hold ? 'Lid open: relock countdown held. Close the lid and it continues.'
+                   : 'Lid closed: relocking. RESEAL locks now.';
+      tl = 'RELOCK'; tv = M.hold ? M.rem + ' s ❚❚' : M.rem + ' s'; break;
+    case 'LOCKOUT':
+      sub = (M.lockoutTamper ? 'Break-in lockout. ' : 'Too many wrong rhythms. ')
+          + `Step ${M.lks || 1} of the staircase (${M.lkt || '?'} s); the next one doubles.`;
+      tl = 'LOCKOUT #' + (M.lks || 1); tv = M.rem + ' s'; break;
+    case 'PROFILE_SELECT': {
+      const c = M.cand || M.prof || 'GENERAL';
+      sub = `Choosing what is stored: ${c} — ${profInfo(c).rules}. CALIB = next · RESEAL = save · CANCEL = back.`;
+      tl = 'ITEM'; tv = profInfo(c).n + ' / 4'; break;
+    }
+    case 'ENROLL_FIRST': sub = 'Pass 1 of 2: knock the new rhythm (3–9 knocks).'; tl = 'KNOCKS'; tv = String(M.seq.length); break;
+    case 'ENROLL_CONFIRM': sub = 'Pass 2 of 2: the same rhythm again.'; tl = 'KNOCKS'; tv = String(M.seq.length); break;
+    default: sub = 'Not connected.';
+  }
+  $('sub').textContent = sub;
+  $('timerLabel').textContent = tl; $('timer').textContent = tv;
+  $('strikes').textContent = st ? `${M.fl} / ${M.lim}` : '—';
+  $('thr').textContent = M.thr == null ? '—' : M.thr + (M.sens ? ' ×' + (M.sens / 10).toFixed(1) : '');
+  $('thrLabel').textContent = 'thr ' + (M.thr == null ? '—' : '±' + M.thr);
+  $('keyinfo').textContent = (M.key == null ? 'key —' : (M.key ? 'key stored' : 'no key')) + (M.prof ? ' · ' + M.prof : '');
+  $('latch').textContent = (st === 'UNLOCKED' || st === 'PROFILE_SELECT') ? 'LATCH OPEN · SERVO 90°'
+                        : (M.alm === 'SIREN' ? 'LATCH CLOSED · SIREN'
+                        : (st === 'LOCKOUT' ? 'LATCH CLOSED · LOCKOUT' : (st ? 'LATCH CLOSED · SERVO 0°' : '—')));
+  renderThreat();
+}
+
+function renderSensors() {
+  if (M.ldr != null) {
+    $('ldr').textContent = M.ldr;
+    $('ldrFill').style.width = (M.ldr / 4095 * 100).toFixed(1) + '%';
+  }
+  if (M.base != null && M.arm === 'ARMED') {
+    $('ldrBase').textContent = 'base ' + M.base;
+    $('ldrMark').style.display = 'block';
+    $('ldrMark').style.left = (M.base / 4095 * 100).toFixed(1) + '%';
+  } else {
+    $('ldrBase').textContent = 'seal ' + (M.arm || '—');
+    $('ldrMark').style.display = 'none';
+  }
+  const band = profInfo(M.prof).band;
+  $('tempSafe').textContent = band ? `safe ${band[0]}–${band[1]} °C` : 'not watched for this item';
+  if (band) {
+    const lo = Math.max(10, band[0]), hi = Math.min(40, band[1]);
+    $('tempBand').style.display = 'block';
+    $('tempBand').style.left = ((lo - 10) / 30 * 100).toFixed(1) + '%';
+    $('tempBand').style.width = ((hi - lo) / 30 * 100).toFixed(1) + '%';
+  } else { $('tempBand').style.display = 'none'; }
+  if (M.t != null) {
+    $('temp').textContent = M.t.toFixed(1) + ' °C';
+    $('tempMark').style.display = 'block';
+    $('tempMark').style.left = Math.max(0, Math.min(100, (M.t - 10) / 30 * 100)) + '%';
+    $('temp').style.color = (band && (M.t > band[1] || M.t < band[0])) ? C.red : C.text;
+  }
+  $('profName').textContent = M.prof || '—';
+  if (M.ver) {
+    $('verdict').textContent = M.ver;
+    $('verdict').style.color = M.ver === 'BROKEN' ? C.red : (M.ver === 'WARN' ? C.yellow : C.mint);
+    $('custNote').textContent = `tamper ${M.tam} · shocks ${M.shk} · lid open ${M.lexp} s` + (M.ver !== 'INTACT' && M.why ? ' · ' + M.why : '');
+  } else {
+    $('verdict').textContent = '—'; $('custNote').textContent = '—';
+  }
+  $('seal').textContent = 'seal ' + (M.arm || '—') + (M.lid == null ? '' : (M.lid ? ' · lid closed' : ' · lid OPEN'));
+}
+
+function renderCounts() {
+  $('cK').textContent = M.counts.k; $('cG').textContent = M.counts.g;
+  $('cD').textContent = M.counts.d; $('cB').textContent = M.counts.b;
+}
+
+/* --------------------------------------------------------------- rhythm */
+function sharesFromSeq(seq) {
+  if (seq.length < 2) return null;
+  const iv = [];
+  for (let i = 1; i < seq.length; i++) iv.push(seq[i] - seq[i - 1]);
+  const tot = iv.reduce((a, b) => a + b, 0) || 1;
+  return iv.map(v => v / tot * 100);
+}
+/* The rhythm bar belongs to an attempt. When the box opens, locks out or
+ * goes back to idle, the result stays up briefly and then the bar clears:
+ * knocks are not being read in those states, and leaving an old rhythm on
+ * screen would suggest they are (and would keep showing the key).        */
+let rhythmTimer = null, rhythmHasData = false;
+const IDLE_NOTE = { UNLOCKED:'box open · knocks are not read', LOCKOUT:'lockout · knocks are ignored', IDLE_LOCKED:'knock to see the rhythm' };
+function scheduleRhythmClear(st) {
+  clearTimeout(rhythmTimer);
+  if (!rhythmHasData) { renderRhythm(null, null, null, IDLE_NOTE[st]); return; }
+  rhythmTimer = setTimeout(() => renderRhythm(null, null, null, IDLE_NOTE[st]), 3000);
+}
+function renderRhythm(shares, tone, label, emptyNote) {
+  if (shares) clearTimeout(rhythmTimer);
+  rhythmHasData = !!(shares && shares.length);
+  const el = $('rhythm'); el.innerHTML = '';
+  $('rhythmLabel').textContent = label || 'RHYTHM · SHARE OF TOTAL TIME';
+  if (!shares || !shares.length) {
+    const d = document.createElement('div'); d.className = 'empty'; d.textContent = emptyNote || 'knock to see the rhythm'; el.appendChild(d); return;
+  }
+  const bg = tone === 'red' ? '#2A1E1F' : (tone === 'mint' ? '#17281F' : '#2A2416');
+  const fg = tone === 'red' ? '#FF8A80' : (tone === 'mint' ? C.mint : C.amber);
+  shares.forEach(v => {
+    const d = document.createElement('div');
+    d.style.flex = String(Math.max(v, 4)); d.style.background = bg; d.style.color = fg;
+    d.className = 'mono'; d.textContent = v.toFixed(1) + ' %';
+    el.appendChild(d);
+  });
+}
+
+/* --------------------------------------------------------------- scope */
+const scope = (() => {
+  const cv = $('scope'), ctx = cv.getContext('2d');
+  const N = 375;                    /* 3 s of history at 125 blocks per second */
+  const data = new Array(N).fill(0);
+  const queue = [];
+  const marks = [];                 /* pos = samples still to arrive before the mark reaches the right edge */
+  let last = performance.now(), carry = 0, scaleMax = 600;
+
+  function resize() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+
+  function push(vals) { for (const v of vals) if (!Number.isNaN(v)) queue.push(v); if (queue.length > 150) queue.splice(0, queue.length - 60); }
+  function mark(label) { marks.push({ pos: queue.length, label }); }
+  function clear() { data.fill(0); queue.length = 0; marks.length = 0; }
+
+  function step(now) {
+    carry += (now - last) * 0.125; last = now;   /* consume at the board's own rate */
+    let n = Math.floor(carry); carry -= n;
+    if (queue.length > 30) n += 2;              /* catch up when the link bunches lines */
+    while (n-- > 0 && queue.length) {
+      data.shift(); data.push(queue.shift());
+      marks.forEach(m => m.pos--);
+    }
+    for (let i = marks.length - 1; i >= 0; i--) if (marks[i].pos < -N) marks.splice(i, 1);
+    draw();
+    requestAnimationFrame(step);
+  }
+
+  function draw() {
+    const w = cv.clientWidth, h = cv.clientHeight, mid = h / 2;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#1E2127'; ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { const y = h * i / 6; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    for (let i = 1; i < 6; i++) { const x = w * i / 6; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+
+    let peak = (M.thr || 170) * 2.2;
+    for (const v of data) if (v > peak) peak = v;
+    scaleMax += (peak - scaleMax) * 0.05;
+    const k = (mid - 8) / scaleMax;
+
+    if (M.thr) {
+      ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(245,165,36,.55)';
+      [mid - M.thr * k, mid + M.thr * k].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); });
+      ctx.setLineDash([]);
+    }
+
+    const acc = accentFor();
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) { const x = i / (N - 1) * w; const y = mid - data[i] * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    for (let i = N - 1; i >= 0; i--) { const x = i / (N - 1) * w; ctx.lineTo(x, mid + data[i] * k); }
+    ctx.closePath(); ctx.fillStyle = acc + '33'; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = acc; ctx.beginPath();
+    for (let i = 0; i < N; i++) { const x = i / (N - 1) * w; const y = mid - data[i] * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+
+    const note = M.st === 'LOCKOUT' ? 'LOCKOUT · KNOCKS IGNORED'
+               : (M.st === 'UNLOCKED' ? 'BOX OPEN · KNOCKS NOT READ'
+               : (M.alm === 'SIREN' ? 'SIREN · KNOCKS IGNORED' : ''));
+    if (note) {
+      ctx.font = '600 13px JetBrains Mono, monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(236,232,225,.55)'; ctx.fillText(note, w - 12, h - 12);
+    }
+
+    ctx.font = '600 11px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+    for (const m of marks) {
+      const x = (N - 1 + Math.min(0, m.pos)) / (N - 1) * w;
+      if (x < 14) continue;
+      ctx.fillStyle = acc; ctx.fillRect(x - 13, 6, 26, 16);
+      ctx.fillStyle = '#141414'; ctx.fillText(m.label, x, 18);
+    }
+  }
+  requestAnimationFrame(step);
+  return { push, mark, clear };
+})();
+
+/* ------------------------------------------------------------- the box */
+function knockFx() {
+  const encl = $('encl');
+  encl.classList.remove('thud'); void encl.offsetWidth; encl.classList.add('thud');
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', '180'); c.setAttribute('cy', '104'); c.setAttribute('r', '22');
+  c.setAttribute('stroke', accentFor()); c.setAttribute('class', 'rip');
+  $('ripples').appendChild(c);
+  setTimeout(() => c.remove(), 1500);
+  scope.mark('K' + M.seq.length);
+}
+
+/* ------------------------------------------------------------------ log */
+let logView = 'events';
+const events = [], raws = [];
+/* Lines without a "[123ms]" prefix (THREAT, LIGHT, boot banner) get the
+ * board time of the last stamped line plus the time since it arrived.   */
+let lastMs = null, lastMsAt = 0;
+function boardNow() { return lastMs == null ? performance.now() : lastMs + (performance.now() - lastMsAt); }
+function stamp(ms) {
+  if (ms == null) ms = boardNow();
+  const s = Math.floor(ms / 1000), d = Math.floor(ms / 100) % 10;
+  return String(Math.floor(s / 60) % 100).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + '.' + d;
+}
+function addEvent(ms, tag, msg, color) {
+  events.unshift({ t: stamp(ms), tag, msg, color: color || C.text });
+  if (events.length > 200) events.pop();
+  if (logView === 'events') renderLog();
+}
+function addRaw(line) {
+  raws.unshift(line); if (raws.length > 400) raws.pop();
+  if (logView === 'raw') {
+    const r = document.createElement('div'); r.className = 'raw'; r.textContent = line;
+    const el = $('log'); el.insertBefore(r, el.firstChild);
+    while (el.children.length > 300) el.lastChild.remove();
+  }
+}
+function renderLog() {
+  const el = $('log'); el.innerHTML = '';
+  if (logView === 'events') {
+    for (const e of events.slice(0, 120)) {
+      const r = document.createElement('div'); r.className = 'lr';
+      const t = document.createElement('span'); t.className = 't'; t.textContent = e.t;
+      const g = document.createElement('span'); g.className = 'g'; g.textContent = e.tag; g.style.color = e.color;
+      const m = document.createElement('span'); m.className = 'm'; m.textContent = e.msg;
+      r.append(t, g, m); el.appendChild(r);
+    }
+  } else {
+    for (const l of raws.slice(0, 300)) { const r = document.createElement('div'); r.className = 'raw'; r.textContent = l; el.appendChild(r); }
+  }
+}
+function setLogView(v) {
+  logView = v;
+  $('vEvents').setAttribute('aria-pressed', String(v === 'events'));
+  $('vRaw').setAttribute('aria-pressed', String(v === 'raw'));
+  $('logTitle').textContent = v === 'events' ? 'AUDIT LOG' : 'RAW UART';
+  renderLog();
+}
+$('vEvents').onclick = () => setLogView('events');
+$('vRaw').onclick = () => setLogView('raw');
+
+/* --------------------------------------------------------------- parser
+ * Reads the firmware's DEBUG view (app_log.c): "[123ms] ..." event lines,
+ * THREAT / LIGHT / SEAL / CUSTODY lines, and the two telemetry streams
+ * "TLM key=value ..." (4 per second) and "WAV v v v ..." (peak per 8 ms). */
+function handleLine(line) {
+  if (!line) return;
+  if (line.startsWith('WAV ')) { scope.push(line.slice(4).trim().split(/\s+/).map(Number)); return; }
+  if (line.startsWith('TLM ')) { applyTLM(line); return; }
+  addRaw(line);
+
+  /* The board boots in its SHOW view; ask for the debug view again. */
+  if (line.includes('C U S T O D Y B O X') && port) { setTimeout(() => send('v'), 300); }
+
+  let m = line.match(/^\[(\d+)ms\]\s+(.*)$/);
+  if (m) { lastMs = +m[1]; lastMsAt = performance.now(); handleEvent(+m[1], m[2]); return; }
+
+  if ((m = line.match(/^THREAT (\w+)->(\w+) score=(\d+)/))) {
+    M.lvl = m[2]; M.sc = +m[3];
+    const up = LEVELS.indexOf(m[2]) > LEVELS.indexOf(m[1]);
+    addEvent(null, 'THREAT', `${m[1]} → ${m[2]}`, up ? ((m[2] === 'BREACH' || m[2] === 'ALERT') ? C.red : C.amber) : C.mint);
+    if (m[2] === 'BREACH') { M.counts.b++; renderCounts(); }
+    renderState(); return;
+  }
+  if ((m = line.match(/^THREAT \+(\d+) (.+) score=(\d+)/))) {
+    M.sc = +m[3]; addEvent(null, 'EVIDENCE', `+${m[1]} ${m[2]}`, C.amber); renderThreat(); return;
+  }
+  if ((m = line.match(/^\s+custody\s+(\w+)\s+tamper=(\d+)/))) { M.ver = m[1]; M.tam = +m[2]; renderSensors(); return; }
+  if ((m = line.match(/^\s+(attempt|pass1|pattern)\s+(\d+) knocks.*\[([^\]]+)\]/))) {
+    const sh = m[3].trim().split(/\s+/).map(s => parseFloat(s));
+    const lbl = m[1] === 'attempt' ? 'RHYTHM · LAST OPENING' : (m[1] === 'pattern' ? 'RHYTHM · NEW KEY (AVERAGE OF 2 PASSES)' : 'RHYTHM · ENROLL PASS 1');
+    renderRhythm(sh, m[1] === 'attempt' ? 'mint' : 'amber', lbl);
+    return;
+  }
+  if ((m = line.match(/^LIGHT (jump|hold) (\d+) over sealed baseline (\d+)/))) {
+    M.ldr = +m[2]; M.base = +m[3]; renderSensors();
+    addEvent(null, 'LIGHT', `${m[1]} · ${m[3]} → ${m[2]}`, C.amber); return;
+  }
+  if ((m = line.match(/^SEAL armed, sealed brightness (\d+)/))) { M.base = +m[1]; M.arm = 'ARMED'; addEvent(null, 'SEAL', 'armed, box dark and closed', C.mint); renderSensors(); return; }
+  if ((m = line.match(/^CUSTODY verdict (\w+)(?: why=(.+))?/))) {
+    M.ver = m[1]; if (m[2]) M.why = m[2].trim();
+    addEvent(null, 'CUSTODY', 'verdict ' + m[1] + (m[2] && m[1] !== 'INTACT' ? ' · ' + m[2].trim() : ''), m[1] === 'BROKEN' ? C.red : (m[1] === 'WARN' ? C.yellow : C.mint)); renderSensors(); return;
+  }
+  if ((m = line.match(/^SHOCK (\d+)/))) { M.shk = +m[1]; addEvent(null, 'SHOCK', `box shaken or struck · #${m[1]}`, C.amber); renderSensors(); return; }
+  if ((m = line.match(/^\s+item\s+(\w+)/))) { M.prof = m[1]; addEvent(null, 'BOOT', `item type ${m[1]}`, C.text); renderState(); renderSensors(); return; }
+  if ((m = line.match(/^REPORT item=(\w+) verdict=(\w+) tamper=(\d+) shocks=(\d+) lid_open_s=(\d+)/))) {
+    M.prof = m[1]; M.ver = m[2]; M.tam = +m[3]; M.shk = +m[4]; M.lexp = +m[5];
+    addEvent(null, 'REPORT', `${m[1]} · ${m[2]} · break-ins ${m[3]} · shocks ${m[4]} · lid open ${m[5]} s`, C.muted); renderState(); renderSensors(); return;
+  }
+  if (/^TEMP out of band/.test(line)) { addEvent(null, 'TEMP', 'left the safe band', C.yellow); return; }
+  if (/^FLASH new firmware/.test(line)) { M.key = 0; addEvent(null, 'FLASH', 'new firmware: old key erased', C.yellow); renderState(); return; }
+  if (/^FLASH pattern saved/.test(line)) { addEvent(null, 'FLASH', 'key saved, survives power loss', C.mint); return; }
+  if (/^FLASH save FAILED/.test(line)) { addEvent(null, 'FLASH', 'save failed, key in RAM only', C.red); return; }
+  if (/^RESET CAUSE: WATCHDOG/.test(line)) { addEvent(null, 'WATCHDOG', 'firmware hung, chip reset, latch closed', C.red); return; }
+  if (/^WARNING lid still open/.test(line)) { addEvent(null, 'WARNING', 'locked but lid still open', C.yellow); return; }
+  if ((m = line.match(/^\s+key\s+restored from flash, (\d+) knocks/))) { M.key = 1; addEvent(null, 'BOOT', `key restored from flash (${m[1]} knocks)`, C.mint); renderState(); return; }
+  if (/^\s+key\s+none yet/.test(line)) { M.key = 0; addEvent(null, 'BOOT', 'no key stored yet', C.yellow); renderState(); return; }
+  if (/^\s+key\s+NEW FIRMWARE/.test(line)) { M.key = 0; addEvent(null, 'BOOT', 'new firmware: no key, hold ENROLL 3 s', C.yellow); renderState(); return; }
+  if (/^\s+key\s+flash record damaged/.test(line)) { M.key = 0; addEvent(null, 'BOOT', 'flash record damaged, enroll again', C.red); renderState(); return; }
+  if (/^\s+boot\s+/.test(line)) { addEvent(null, 'BOOT', line.trim().replace(/^boot\s+/, ''), /WATCHDOG/.test(line) ? C.red : C.text); return; }
+  if ((m = line.match(/^noise mean=(\d+)\s+sigma=(\d+)\s+peak=(\d+)\s+thr=(\d+)/))) { M.thr = +m[4]; addEvent(null, 'CALIB', `noise σ ${m[2]}, peak ${m[3]}, thr ${m[4]}`, C.muted); renderState(); return; }
+}
+
+function handleEvent(ms, msg) {
+  let m;
+  if ((m = msg.match(/^STATE (\w+)/))) {
+    const prev = M.st; M.st = m[1];
+    if (prev !== M.st && (M.st === 'LISTENING' || M.st.startsWith('ENROLL') || M.st === 'IDLE_LOCKED')) M.seq = [];
+    if (M.st !== 'LOCKOUT') M.lockoutTamper = false;
+    if (prev !== M.st && IDLE_NOTE[M.st]) scheduleRhythmClear(M.st);
+    renderState(); return;
+  }
+  if ((m = msg.match(/^knock (\d+) dev=(\d+)/))) {
+    if (+m[1] === 1) M.seq = [];
+    M.seq.push(ms); M.counts.k++; renderCounts();
+    knockFx();
+    renderRhythm(sharesFromSeq(M.seq), 'amber', 'RHYTHM · KNOCKING NOW');
+    addEvent(ms, 'KNOCK', 'o '.repeat(+m[1]).trim() + `   dev ${m[2]}`, C.amber);
+    renderState(); return;
+  }
+  if (/^GRANTED via BACKUP/.test(msg)) { M.counts.g++; renderCounts(); addEvent(ms, 'ACCESS', 'GRANTED · backup code', C.mint); return; }
+  if (/^GRANTED/.test(msg)) { M.counts.g++; renderCounts(); addEvent(ms, 'ACCESS', 'GRANTED · rhythm matched', C.mint); return; }
+  if ((m = msg.match(/^DENIED (.*?)\s+fails=(\d+)/))) {
+    M.fl = +m[2]; M.counts.d++; renderCounts();
+    const why = /knock count/.test(m[1]) ? 'wrong number of knocks' : (/interval/.test(m[1]) ? 'wrong rhythm' : 'no key / invalid');
+    addEvent(ms, 'ACCESS', `DENIED · ${why} · strike ${m[2]}`, C.red);
+    const sh = sharesFromSeq(M.seq); if (sh) renderRhythm(sh, 'red', 'RHYTHM · DENIED ATTEMPT');
+    renderState(); return;
+  }
+  if ((m = msg.match(/^LOCKOUT (\d+)s(?: #(\d+))?( \(tamper\))?/))) {
+    M.lockoutTamper = !!m[3]; M.lkt = +m[1]; if (m[2]) M.lks = +m[2];
+    addEvent(ms, 'LOCKOUT', `#${m[2] || '?'} · ${m[1]} s · ` + (m[3] ? 'break-in' : 'too many wrong rhythms'), C.red);
+    renderState(); return;
+  }
+  if ((m = msg.match(/^RELOCK held, lid open \((\d+)s left\)/))) { M.hold = 1; M.lid = 0; addEvent(ms, 'LID', `open · relock held at ${m[1]} s`, C.mint); renderState(); return; }
+  if ((m = msg.match(/^RELOCK running, lid closed \((\d+)s\)/))) { M.hold = 0; M.lid = 1; addEvent(ms, 'LID', `closed · relocking in ${m[1]} s`, C.mint); renderState(); return; }
+  if ((m = msg.match(/^PROFILE offer (\d) (\w+)/))) { M.cand = m[2]; addEvent(ms, 'ITEM', `offer ${m[1]}/4 · ${m[2]} · ${profInfo(m[2]).rules}`, C.mint); renderState(); return; }
+  if ((m = msg.match(/^PROFILE set (\d) (\w+)/))) { M.prof = m[2]; M.cand = m[2]; addEvent(ms, 'ITEM', `item type set: ${m[2]}`, C.mint); renderState(); renderSensors(); return; }
+  if (/^PROFILE unchanged/.test(msg)) { M.cand = M.prof; addEvent(ms, 'ITEM', msg.replace(/^PROFILE /, 'item type '), C.muted); renderState(); return; }
+  if (/^RESEAL refused/.test(msg)) { addEvent(ms, 'RESEAL', 'refused · close the lid first', C.yellow); return; }
+  if ((m = msg.match(/^ALARM siren ON, break-in #(\d+)/))) { M.alm = 'SIREN'; M.tam = +m[1]; addEvent(ms, 'ALARM', `BREAK-IN #${m[1]} · SIREN ON`, C.red); renderState(); return; }
+  if ((m = msg.match(/^ALARM silent, break-in #(\d+)/))) { M.alm = 'MEMORY'; M.tam = +m[1]; addEvent(ms, 'ALARM', `BREAK-IN #${m[1]} · silent alarm`, C.red); renderState(); return; }
+  if (/^ALARM siren off/.test(msg)) { M.alm = 'MEMORY'; addEvent(ms, 'ALARM', 'siren off · knock the key to disarm', C.amber); renderState(); return; }
+  if ((m = msg.match(/^ALARM disarmed by owner, record kept tamper=(\d+)/))) { M.alm = 'OFF'; addEvent(ms, 'ALARM', `disarmed by the owner · ${m[1]} break-in(s) stay on record`, C.mint); renderState(); return; }
+  if (/^LOCKOUT cleared/.test(msg)) { addEvent(ms, 'LOCKOUT', 'cleared by operator (CANCEL)', C.mint); return; }
+  if (/^ENROLL pass 1 accepted/.test(msg)) { addEvent(ms, 'ENROLL', 'pass 1 ok, knock it again', C.amber); return; }
+  if (/^ENROLL saved/.test(msg)) { M.key = 1; addEvent(ms, 'ENROLL', 'new key set', C.mint); renderState(); return; }
+  if (/^ENROLL failed/.test(msg)) { addEvent(ms, 'ENROLL', 'passes differed, start again', C.red); return; }
+  if (/^ENROLL cancelled/.test(msg)) { addEvent(ms, 'ENROLL', msg.replace(/^ENROLL /, ''), C.muted); return; }
+  if (/^ENROLL refused/.test(msg)) { addEvent(ms, 'ENROLL', 'refused, unlock first', C.red); return; }
+  if (/^DISCARDED/.test(msg)) { addEvent(ms, 'KNOCK', 'too few knocks, not counted', C.muted); return; }
+}
+
+function applyTLM(line) {
+  const kv = {};
+  line.slice(4).trim().split(/\s+/).forEach(p => { const i = p.indexOf('='); if (i > 0) kv[p.slice(0, i)] = p.slice(i + 1); });
+  const prevSt = M.st;
+  if (kv.st) M.st = kv.st;
+  if (kv.lvl) M.lvl = kv.lvl;
+  if (kv.sc) M.sc = +kv.sc;
+  if (kv.ldr) M.ldr = +kv.ldr;
+  if (kv.base) M.base = +kv.base;
+  if (kv.arm) M.arm = kv.arm;
+  if (kv.ver) M.ver = kv.ver;
+  if (kv.tam) M.tam = +kv.tam;
+  if (kv.t && kv.t !== 'na') M.t = parseFloat(kv.t);
+  if (kv.fl) M.fl = +kv.fl;
+  if (kv.lim) M.lim = +kv.lim;
+  if (kv.rem) M.rem = +kv.rem;
+  if (kv.key) M.key = +kv.key;
+  if (kv.thr) M.thr = +kv.thr;
+  if (kv.sens) M.sens = +kv.sens;
+  if (kv.lid) M.lid = +kv.lid;
+  if (kv.hold) M.hold = +kv.hold;
+  if (kv.lks) M.lks = +kv.lks;
+  if (kv.lkt) M.lkt = +kv.lkt;
+  if (kv.alm) M.alm = kv.alm;
+  if (kv.prof) M.prof = kv.prof;
+  if (kv.cand) M.cand = kv.cand;
+  if (kv.shk) M.shk = +kv.shk;
+  if (kv.lexp) M.lexp = +kv.lexp;
+  if (kv.why) M.why = kv.why.replace(/_/g, ' ');
+  if (prevSt !== M.st && M.st !== 'LOCKOUT') M.lockoutTamper = false;
+  renderState(); renderSensors();
+}
+
+/* --------------------------------------------------------------- serial */
+let port = null, reader = null, keepReading = false;
+function setLink(mode) {
+  $('ldot').className = 'dot' + (mode === 'live' ? ' live' : (mode === 'demo' ? ' demo' : ''));
+  $('link').textContent = mode === 'live' ? 'LIVE · 115200 8N1' : (mode === 'demo' ? 'DEMO · recorded run' : 'OFFLINE');
+  $('connect').textContent = mode === 'live' ? 'DISCONNECT' : 'CONNECT';
+  $('beep').disabled = mode !== 'live';
+  $('demo').textContent = mode === 'demo' ? 'STOP DEMO' : 'DEMO';
+  $('demo').disabled = mode === 'live';
+  $('banner').classList.toggle('show', mode === 'off');
+}
+async function send(ch) {
+  if (!port || !port.writable) return;
+  const w = port.writable.getWriter();
+  try { await w.write(new TextEncoder().encode(ch)); } finally { w.releaseLock(); }
+}
+async function connect() {
+  if (!('serial' in navigator)) { addEvent(null, 'ERROR', 'No Web Serial here. Open this file in Chrome or Edge.', C.red); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) { addEvent(null, 'ERROR', 'Could not open the port: ' + e.message, C.red); port = null; return; }
+  demo.stop(); resetAll();
+  setLink('live'); keepReading = true; readLoop();
+  try { await send('v'); } catch (e) { /* read-only port */ }
+  addEvent(null, 'LINK', 'connected, debug view requested', C.mint);
+}
+async function disconnect() {
+  keepReading = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = null; setLink('off'); addEvent(null, 'LINK', 'disconnected', C.muted);
+}
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  const piped = port.readable.pipeTo(dec.writable).catch(() => {});
+  reader = dec.readable.getReader();
+  let buf = '';
+  try {
+    while (keepReading) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i).replace(/\r$/, '')); buf = buf.slice(i + 1); }
+      if (buf.length > 4000) buf = '';
+    }
+  } catch (e) { addEvent(null, 'LINK', 'connection lost: ' + e.message, C.red); }
+  finally { try { reader.releaseLock(); } catch (e) {} await piped; }
+  if (keepReading) { keepReading = false; port = null; setLink('off'); }
+}
+$('connect').onclick = () => (port ? disconnect() : connect());
+$('beep').onclick = () => send('b');
+
+function resetAll() {
+  blankModel(); lastMs = null; events.length = 0; raws.length = 0; scope.clear();
+  renderLog(); renderCounts(); renderRhythm(null); renderState(); renderSensors();
+}
+
+/* ----------------------------------------------------------------- demo
+ * A scripted run that produces the same lines the firmware prints in its
+ * debug view, fed through the same parser: what DEMO shows is what the
+ * board makes the page do.                                               */
+const demo = (() => {
+  let timers = [], t0 = 0, running = false;
+  const S = {};
+  const ms = () => Math.round(performance.now() - t0 + 312000);
+  const say = (s) => handleLine(s);
+  const ev = (s) => say(`[${ms()}ms] ${s}`);
+  const knock = (n) => { S.spikes.push(performance.now()); ev(`knock ${n} dev=${400 + Math.round(Math.random() * 900)}`); };
+
+  function script() {
+    const L = [], at = (t, f) => L.push([t, f]);
+    const open = (b) => { S.lid = 0; S.ldr = b; };
+    const shut = (b) => { S.lid = 1; S.ldr = b; };
+    at(0, () => {
+      Object.assign(S, { st:'IDLE_LOCKED', lvl:'CALM', sc:0, ldr:300, base:675, arm:'ARMED', ver:'INTACT', tam:0, t:28.7, fl:0, rem:0, thr:170,
+                         spikes:[], shake:false, lid:1, hold:0, lks:0, lkt:0, alm:'OFF', prof:'GENERAL', cand:'GENERAL', shk:0, lexp:0, why:'all_in_limits' });
+      ['', '  +--------------------------------------------------+', '  |   C U S T O D Y B O X    ::  acoustic key vault  |',
+       '  +--------------------------------------------------+', '   boot     power on', '   key      restored from flash, 4 knocks',
+       '   item     GENERAL - Temp 15-32 C, 3 tries, siren'].forEach(say);
+      ev('STATE IDLE_LOCKED'); say('SEAL armed, sealed brightness 675');
+    });
+    /* 1. owner opens: lid open holds the relock countdown */
+    at(2500, () => { S.st = 'LISTENING'; ev('STATE LISTENING'); knock(1); });
+    at(3390, () => knock(2));
+    at(3800, () => knock(3));
+    at(4300, () => knock(4));
+    at(5900, () => {
+      ev('GRANTED'); say('   custody  INTACT  tamper=0  excursion_dCs=0'); say('   attempt  4 knocks  2.17 : 1.00 : 1.22   [49.4% 22.8% 27.8%]');
+      Object.assign(S, { st:'UNLOCKED', rem:10, arm:'DISARMED' }); ev('STATE UNLOCKED');
+    });
+    /* the owner sets what is stored: CALIB, CALIB, RESEAL */
+    at(7000, () => { S.st = 'PROFILE_SELECT'; ev('STATE PROFILE_SELECT'); });
+    at(8200, () => { S.cand = 'MEDICINE'; ev('PROFILE offer 2 MEDICINE'); });
+    at(9600, () => { S.prof = 'MEDICINE'; ev('PROFILE set 2 MEDICINE'); say('FLASH pattern saved, slot 3'); Object.assign(S, { st:'UNLOCKED', rem:10 }); ev('STATE UNLOCKED'); });
+    at(10500, () => { open(2950); S.hold = 1; ev('RELOCK held, lid open (9s left)'); });
+    at(14500, () => { shut(340); S.hold = 0; S.lexp = 4; ev('RELOCK running, lid closed (9s)'); });
+    at(16500, () => { ev('STATE IDLE_LOCKED'); Object.assign(S, { st:'IDLE_LOCKED', rem:0, arm:'ARMING' }); });
+    at(18000, () => { say('REPORT item=MEDICINE verdict=INTACT tamper=0 shocks=0 lid_open_s=4 exc_dCs=0'); });
+    at(19500, () => { S.arm = 'ARMED'; S.base = 680; say('SEAL armed, sealed brightness 680'); });
+    /* 2. a stranger guesses, then shakes, then pries the lid */
+    at(21500, () => { S.st = 'LISTENING'; ev('STATE LISTENING'); knock(1); });
+    at(21800, () => knock(2));
+    at(22100, () => knock(3));
+    at(23700, () => {
+      S.fl = 1; ev('DENIED interval 1 expected 49.4% got 33.1%  fails=1');
+      S.sc = 25; say('THREAT +25 wrong rhythm score=25'); say('THREAT CALM->SUSPICIOUS score=25'); S.lvl = 'SUSPICIOUS';
+      S.st = 'IDLE_LOCKED'; ev('STATE IDLE_LOCKED');
+    });
+    at(26000, () => { S.shake = true; });
+    at(27400, () => { S.shk = 1; say('SHOCK 1 (box shaken or struck)'); S.sc += 30; say(`THREAT +30 piezo: box shaken score=${Math.round(S.sc)}`); say(`THREAT SUSPICIOUS->ALERT score=${Math.round(S.sc)}`); S.lvl = 'ALERT'; });
+    at(28000, () => { S.shake = false; });
+    at(29200, () => {
+      open(2172); say('LIGHT jump 2172 over sealed baseline 680');
+      S.sc += 50; say(`THREAT +50 LDR: light jumped score=${Math.round(S.sc)}`);
+      S.sc += 30; say(`THREAT +30 BONUS piezo+LDR agree score=${Math.round(S.sc)}`);
+      say(`THREAT ALERT->BREACH score=${Math.round(S.sc)}`);
+      Object.assign(S, { lvl:'BREACH', tam:1, ver:'BROKEN', arm:'ARMING', alm:'SIREN' });
+      say('CUSTODY verdict BROKEN why=break-in'); ev('ALARM siren ON, break-in #1');
+    });
+    at(33500, () => { shut(330); });
+    at(38500, () => { S.alm = 'MEMORY'; ev('ALARM siren off, alarm memory (knock key to disarm)'); });
+    at(41500, () => { S.arm = 'ARMED'; say('SEAL armed, sealed brightness 680'); });
+    /* 3. the owner comes back: the right key disarms, the record stays */
+    at(43500, () => { S.st = 'LISTENING'; ev('STATE LISTENING'); knock(1); });
+    at(44390, () => knock(2));
+    at(44800, () => knock(3));
+    at(45300, () => knock(4));
+    at(46900, () => {
+      ev('GRANTED'); say('   custody  BROKEN  tamper=1  excursion_dCs=0'); say('   attempt  4 knocks  2.20 : 1.00 : 1.18   [50.0% 22.7% 26.8%]');
+      say('THREAT BREACH->CALM score=0');
+      Object.assign(S, { st:'UNLOCKED', rem:10, arm:'DISARMED', lvl:'CALM', sc:0, fl:0 }); ev('STATE UNLOCKED');
+      S.alm = 'OFF'; ev('ALARM disarmed by owner, record kept tamper=1');
+    });
+    at(50000, () => { ev('STATE IDLE_LOCKED'); Object.assign(S, { st:'IDLE_LOCKED', rem:0, arm:'ARMING' }); });
+    return { L, len: 53000 };
+  }
+  function loop() {
+    t0 = performance.now();
+    const { L, len } = script();
+    L.forEach(([t, f]) => timers.push(setTimeout(f, t)));
+    timers.push(setTimeout(loop, len));
+  }
+  function wave() {
+    if (!S.spikes) return;
+    const now = performance.now(), vals = [];
+    for (let i = 0; i < 12; i++) {
+      const tt = now - 96 + i * 8;
+      let v = 10 + Math.random() * 26;
+      for (const s of S.spikes) { const d = tt - s; if (d >= 0 && d < 70) v += 1300 * Math.exp(-d / 18) * (0.7 + Math.random() * 0.3); }
+      if (S.shake) v += 250 + Math.random() * 700;
+      vals.push(Math.round(v));
+    }
+    S.spikes = S.spikes.filter(s => now - s < 200);
+    say('WAV ' + vals.join(' '));
+  }
+  function tlm() {
+    if (!S.st) return;
+    if ((S.st === 'UNLOCKED' && !S.hold) || S.st === 'LOCKOUT') S.rem = Math.max(0, S.rem - 0.25);
+    if (S.lid === 0 && Math.random() < 0.25) S.lexp += 1;
+    if (S.lvl !== 'BREACH') {
+      S.sc = Math.max(0, S.sc - 0.5);
+      if (S.lvl === 'SUSPICIOUS' && S.sc < 10) { say(`THREAT SUSPICIOUS->CALM score=${Math.round(S.sc)}`); S.lvl = 'CALM'; }
+    }
+    S.t = 28.7 + Math.sin(performance.now() / 4000) * 0.15;
+    const lim = (S.lvl === 'ALERT' || S.lvl === 'BREACH') ? 1 : 3;
+    say(`TLM st=${S.st} lvl=${S.lvl} sc=${Math.round(S.sc)} ldr=${S.ldr + Math.round(Math.random() * 6)} base=${S.base} arm=${S.arm} ver=${S.ver} tam=${S.tam} t=${S.t.toFixed(1)} fl=${S.fl} lim=${lim} rem=${Math.ceil(S.rem)} key=1 thr=${S.thr} sens=10 lid=${S.lid} hold=${S.hold} lks=${S.lks} lkt=${S.lkt} alm=${S.alm} prof=${S.prof} cand=${S.cand} shk=${S.shk} lexp=${S.lexp} why=${S.ver === 'BROKEN' ? 'break-in' : 'all_in_limits'}`);
+  }
+  return {
+    start() { if (running) return; running = true; resetAll(); setLink('demo'); loop(); timers.push(setInterval(wave, 96)); timers.push(setInterval(tlm, 250)); },
+    stop() { if (!running) return; running = false; timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers = []; for (const k in S) delete S[k]; setLink(port ? 'live' : 'off'); },
+    get running() { return running; }
+  };
+})();
+$('demo').onclick = () => { if (demo.running) demo.stop(); else if (!port) demo.start(); };
+
+resetAll(); setLink('off');
+</script>
+</body>
+</html>
